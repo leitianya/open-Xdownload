@@ -15,11 +15,13 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/chenbin3625/open-Xdownload/internal/config"
 	"github.com/chenbin3625/open-Xdownload/internal/httpapi"
 	"github.com/chenbin3625/open-Xdownload/internal/jobs"
 	"github.com/chenbin3625/open-Xdownload/internal/notify"
 	"github.com/chenbin3625/open-Xdownload/internal/parser"
 	"github.com/chenbin3625/open-Xdownload/internal/storage"
+	"github.com/chenbin3625/open-Xdownload/internal/xapi"
 )
 
 var (
@@ -153,7 +155,10 @@ func run() int {
 	if jobs.ScraperMode() == jobs.ScraperLegacy {
 		log.Printf("x: 数据源 legacy（xclient），已显式设置 %s=legacy", jobs.EnvScraper)
 	} else {
-		manager.SetXSourceFactory(engine.Source)
+		manager.SetXSourceFactory(func(ctx context.Context, cfg config.AppConfig) (xapi.Source, error) {
+			jobs.ApplyTimelineConfig(cfg)
+			return engine.Source(ctx, cfg)
+		})
 		log.Printf("x: 数据源 xscrape")
 	}
 	recoveredCount := 0

@@ -852,6 +852,10 @@ func (s *Store) addMissingColumns() error {
 		{"app_config", "archive_filter_json", `ALTER TABLE app_config ADD COLUMN archive_filter_json TEXT NOT NULL DEFAULT ''`},
 		{"app_config", "write_metadata_sidecar", `ALTER TABLE app_config ADD COLUMN write_metadata_sidecar BOOLEAN NOT NULL DEFAULT 0`},
 		{"app_config", "offline_thumbnails", `ALTER TABLE app_config ADD COLUMN offline_thumbnails BOOLEAN NOT NULL DEFAULT 0`},
+		{"app_config", "x_timeline_mode", `ALTER TABLE app_config ADD COLUMN x_timeline_mode TEXT NOT NULL DEFAULT 'auto'`},
+		{"app_config", "x_timeline_operation", `ALTER TABLE app_config ADD COLUMN x_timeline_operation TEXT NOT NULL DEFAULT ''`},
+		{"app_config", "x_timeline_query_id", `ALTER TABLE app_config ADD COLUMN x_timeline_query_id TEXT NOT NULL DEFAULT ''`},
+		{"app_config", "x_timeline_response_path", `ALTER TABLE app_config ADD COLUMN x_timeline_response_path TEXT NOT NULL DEFAULT ''`},
 		{"jobs", "filter_json", `ALTER TABLE jobs ADD COLUMN filter_json TEXT NOT NULL DEFAULT ''`},
 		{"archive_schedules", "cron_expr", `ALTER TABLE archive_schedules ADD COLUMN cron_expr TEXT NOT NULL DEFAULT ''`},
 		{"archive_schedules", "timezone", `ALTER TABLE archive_schedules ADD COLUMN timezone TEXT NOT NULL DEFAULT ''`},
@@ -1594,7 +1598,8 @@ SELECT download_dir, max_concurrency, proxy_url, auth_token, csrf_token,
 	additional_cookies, auto_retry_failed, auto_follow_protected,
 	include_nested_tweet_media, incremental_archive,
 	file_naming_mode, max_filename_length, storage_type,
-	archive_filter_json, write_metadata_sidecar, offline_thumbnails
+	archive_filter_json, write_metadata_sidecar, offline_thumbnails,
+	x_timeline_mode, x_timeline_operation, x_timeline_query_id, x_timeline_response_path
 FROM app_config WHERE id = 1`
 
 // GetStoredConfig 返回数据库中的配置，不套用环境变量。供占位符合并与 UpdateConfig 写库使用。
@@ -1754,13 +1759,15 @@ ON CONFLICT(path) DO UPDATE SET last_seen_at = excluded.last_seen_at`, clean, ti
 		additional_cookies, auto_retry_failed, auto_follow_protected,
 		include_nested_tweet_media, incremental_archive,
 		file_naming_mode, max_filename_length, storage_type,
-		archive_filter_json, write_metadata_sidecar, offline_thumbnails, updated_at
+		archive_filter_json, write_metadata_sidecar, offline_thumbnails,
+		x_timeline_mode, x_timeline_operation, x_timeline_query_id, x_timeline_response_path, updated_at
 	) VALUES (
 		1, :download_dir, :max_concurrency, :proxy_url, :auth_token, :csrf_token,
 		:additional_cookies, :auto_retry_failed, :auto_follow_protected,
 		:include_nested_tweet_media, :incremental_archive,
 		:file_naming_mode, :max_filename_length, :storage_type,
-		:archive_filter_json, :write_metadata_sidecar, :offline_thumbnails, :updated_at
+		:archive_filter_json, :write_metadata_sidecar, :offline_thumbnails,
+		:x_timeline_mode, :x_timeline_operation, :x_timeline_query_id, :x_timeline_response_path, :updated_at
 	) ON CONFLICT(id) DO UPDATE SET
 		download_dir = excluded.download_dir,
 		max_concurrency = excluded.max_concurrency,
@@ -1778,6 +1785,10 @@ ON CONFLICT(path) DO UPDATE SET last_seen_at = excluded.last_seen_at`, clean, ti
 		archive_filter_json = excluded.archive_filter_json,
 		write_metadata_sidecar = excluded.write_metadata_sidecar,
 		offline_thumbnails = excluded.offline_thumbnails,
+		x_timeline_mode = excluded.x_timeline_mode,
+		x_timeline_operation = excluded.x_timeline_operation,
+		x_timeline_query_id = excluded.x_timeline_query_id,
+		x_timeline_response_path = excluded.x_timeline_response_path,
 		updated_at = excluded.updated_at`, map[string]any{
 		"download_dir":               cfg.DownloadDir,
 		"max_concurrency":            cfg.MaxConcurrency,
@@ -1795,6 +1806,10 @@ ON CONFLICT(path) DO UPDATE SET last_seen_at = excluded.last_seen_at`, clean, ti
 		"archive_filter_json":        cfg.ArchiveFilterJSON,
 		"write_metadata_sidecar":     cfg.WriteMetadataSidecar,
 		"offline_thumbnails":         cfg.OfflineThumbnails,
+		"x_timeline_mode":            cfg.XTimelineMode,
+		"x_timeline_operation":       cfg.XTimelineOperation,
+		"x_timeline_query_id":        cfg.XTimelineQueryID,
+		"x_timeline_response_path":   cfg.XTimelineResponsePath,
 		"updated_at":                 time.Now().UTC(),
 	})
 	if err != nil {

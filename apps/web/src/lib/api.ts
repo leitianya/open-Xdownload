@@ -54,6 +54,10 @@ export interface AppConfig {
   archiveFilter?: ArchiveFilter | null;
   writeMetadataSidecar?: boolean;
   offlineThumbnails?: boolean;
+  xTimelineMode?: "auto" | "new" | "legacy" | "originals" | "manual";
+  xTimelineOperation?: string;
+  xTimelineQueryId?: string;
+  xTimelineResponsePath?: string;
 }
 
 export interface Job {

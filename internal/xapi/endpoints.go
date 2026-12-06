@@ -162,17 +162,13 @@ func TweetResultPath() string {
 	return GraphQLPath(queryID, "TweetResultByRestId")
 }
 
-// UserTweetsPath 返回全文时间线接口路径。2026-12 起 X 网页端已将旧 UserTweets
-// 查询替换为 UserOriginalsTimeline；queryId 和 operation 均允许用环境变量覆盖。
+// UserTweetsPath 返回全文时间线接口路径。queryId 可用环境变量
+// OPEN_XDOWNLOAD_USER_TWEETS_QUERY_ID 覆盖。
 func UserTweetsPath() string {
 	queryID := strings.TrimSpace(os.Getenv("OPEN_XDOWNLOAD_USER_TWEETS_QUERY_ID"))
-	if queryID == "" {
-		queryID = "0L_XictlTdXhxJyxhMDxQA"
-	}
+	if queryID == "" { queryID = "q6xj5bs0hapm9309hexA_g" }
 	operation := strings.TrimSpace(os.Getenv("OPEN_XDOWNLOAD_USER_TWEETS_OPERATION"))
-	if operation == "" {
-		operation = "UserOriginalsTimeline"
-	}
+	if operation == "" { operation = "UserTweets" }
 	return GraphQLPath(queryID, operation)
 }
 

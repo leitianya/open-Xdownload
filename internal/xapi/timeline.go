@@ -7,6 +7,7 @@ import (
 	"log"
 	"net/http"
 	"net/url"
+	"os"
 	"strings"
 	"time"
 
@@ -241,19 +242,22 @@ func WalkUserTweets(ctx context.Context, requester Requester, user User, options
 			case <-time.After(PaginationPageDelay):
 			}
 		}
-		variables := map[string]any{
-			"userId": user.ID, "count": 100, "includePromotedContent": false,
-			"withQuickPromoteEligibilityTweetFields": false, "withVoice": true,
+		variables := map[string]any{"screenName": user.ScreenName, "count": 100, "cursor": cursor, "sortByMostLiked": false}
+		if strings.EqualFold(strings.TrimSpace(os.Getenv("OPEN_XDOWNLOAD_USER_TWEETS_OPERATION")), "UserOriginalsTimeline") {
+			variables = map[string]any{"userId": user.ID, "count": 100, "includePromotedContent": false, "withQuickPromoteEligibilityTweetFields": false, "withVoice": true}
+			if cursor != "" { variables["cursor"] = cursor }
 		}
-		if cursor != "" {
-			variables["cursor"] = cursor
+		for key, value := range map[string]bool{
+			"xclientsfeaturesappviewerisloggedinrelayprovider":                  true,
+			"xclientsfeaturestranslationgroktranslatedpostenabledrelayprovider": true,
+			"replydownvoteenabledrelayprovider":                                 false, "postctafetchenabledrelayprovider": false,
+			"xclientsfeaturestweetcomponentsgrokanalyzepostrelayprovider":        false,
+			"xclientsfeaturestranslationnoteautotranslationenabledrelayprovider": false,
+			"liveeventpostcontextenabledrelayprovider":                           false, "sportspostcontextenabledrelayprovider": false,
+		} {
+			variables["__relay_internal__pv__"+key] = value
 		}
-		values := url.Values{
-			"variables": {EncodeVariables(variables)},
-			"features": {TimelineFeatures},
-			"fieldToggles": {`{"withArticleRichContentState":true,"withArticlePlainText":false,"withArticleSummaryText":true,"withArticleVoiceOver":true,"withGrokAnalyze":false,"withDisallowedReplyControls":false}`},
-		}
-		payload, err := requester.GraphQL(ctx, endpoint, values)
+		payload, err := requester.GraphQL(ctx, endpoint, url.Values{"variables": {EncodeVariables(variables)}})
 		if err != nil {
 			if cursor != "" && isInvalidCursorError(err) {
 				return fmt.Errorf("%w: %v", ErrInvalidTimelineCursor, err)
@@ -364,11 +368,15 @@ func isUnavailableTweetResult(root gjson.Result, paths ...string) bool {
 
 func FullTimelineItems(payload []byte) ([]FullTimelineTweet, string, error) {
 	root := gjson.ParseBytes(payload)
-	for _, path := range []string{
+	paths := []string{
 		"data.user.result.timeline.timeline.instructions",
-		"data.user_result_by_screen_name.result.profile_with_replies_timeline_v2.timeline.instructions",
 		"data.user.result.timeline_v2.timeline.instructions",
-	} {
+		"data.user_result_by_screen_name.result.timeline.timeline.instructions",
+		"data.user_result_by_screen_name.result.profile_timeline_v2.timeline.instructions",
+		"data.user_result_by_screen_name.result.profile_with_replies_timeline_v2.timeline.instructions",
+	}
+	if custom := strings.TrimSpace(os.Getenv("OPEN_XDOWNLOAD_USER_TWEETS_RESPONSE_PATH")); custom != "" { paths = append([]string{custom}, paths...) }
+	for _, path := range paths {
 		instructions := root.Get(path)
 		if !instructions.IsArray() {
 			continue

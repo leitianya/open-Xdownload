@@ -22,6 +22,7 @@ import { Popconfirm, Tooltip } from "../semi/overlays";
 import { Tag } from "../semi/data";
 import { toast } from "../semi/toast";
 import { XAccountsSettings } from "./XAccountsSettings";
+import { XTimelineSettings } from "./XTimelineSettings";
 import { readEnvOverridden } from "./EnvOverrideNote";
 import { DownloadSettingsFields } from "./DownloadSettings";
 import { StorageManagement } from "./StorageManagement";
@@ -213,6 +214,8 @@ export function ConfigForm({
 
       <XAccountsSettings />
 
+      <XTimelineSettings draft={draft} onChange={updateDraft} />
+
       <WebhookSettings />
 
       <ApiTokensSettings />
@@ -237,6 +240,7 @@ export function normalizeConfig(config: AppConfig): AppConfig {
     offlineThumbnails: rest.offlineThumbnails ?? false,
     archiveFilter: rest.archiveFilter ?? null,
     storageType: rest.storageType ?? "local",
+    xTimelineMode: rest.xTimelineMode ?? "auto",
   };
 }
 

@@ -154,7 +154,21 @@ func NewManager(store *storage.Store, parserService *parser.Service, eventBus *E
 
 // newLegacyXSource 是默认的 X 数据源工厂：从 x_accounts 读取账号，只保留 active 的，
 // 主账号排第一位，构建 legacy 账号池。没有 active 账号时 legacy 退回 guest 推文抓取。
+
+func ApplyTimelineConfig(cfg config.AppConfig) {
+	mode := strings.TrimSpace(cfg.XTimelineMode)
+	operation, queryID := strings.TrimSpace(cfg.XTimelineOperation), strings.TrimSpace(cfg.XTimelineQueryID)
+	if mode == "legacy" { operation, queryID = "UserTweets", "jiF1DduqwzFSPmvRffg82g" }
+	if mode == "new" { operation, queryID = "UserTweets", "q6xj5bs0hapm9309hexA_g" }
+	if mode == "originals" { operation, queryID = "UserOriginalsTimeline", "0L_XictlTdXhxJyxhMDxQA" }
+	if mode == "auto" { operation, queryID = "UserTweets", "q6xj5bs0hapm9309hexA_g" }
+	_ = os.Setenv("OPEN_XDOWNLOAD_USER_TWEETS_OPERATION", operation)
+	_ = os.Setenv("OPEN_XDOWNLOAD_USER_TWEETS_QUERY_ID", queryID)
+	_ = os.Setenv("OPEN_XDOWNLOAD_USER_TWEETS_RESPONSE_PATH", strings.TrimSpace(cfg.XTimelineResponsePath))
+}
+
 func (m *Manager) newLegacyXSource(ctx context.Context, cfg config.AppConfig) (xapi.Source, error) {
+	ApplyTimelineConfig(cfg)
 	var stored []storage.XAccount
 	if m.store != nil {
 		var err error
