@@ -162,15 +162,18 @@ func TweetResultPath() string {
 	return GraphQLPath(queryID, "TweetResultByRestId")
 }
 
-// UserTweetsPath 返回全文时间线接口路径。queryId 可用环境变量
-// OPEN_XDOWNLOAD_USER_TWEETS_QUERY_ID 覆盖。
+// UserTweetsPath 返回全文时间线接口路径。2026-12 起 X 网页端已将旧 UserTweets
+// 查询替换为 UserOriginalsTimeline；queryId 和 operation 均允许用环境变量覆盖。
 func UserTweetsPath() string {
 	queryID := strings.TrimSpace(os.Getenv("OPEN_XDOWNLOAD_USER_TWEETS_QUERY_ID"))
 	if queryID == "" {
-		queryID = "jiF1DduqwzFSPmvRffg82g"
+		queryID = "0L_XictlTdXhxJyxhMDxQA"
 	}
-	// X 已不再接受裸 /graphql/ 前缀（一律 401），必须与其他接口一样走 /i/api/graphql/。
-	return GraphQLPath(queryID, "UserTweets")
+	operation := strings.TrimSpace(os.Getenv("OPEN_XDOWNLOAD_USER_TWEETS_OPERATION"))
+	if operation == "" {
+		operation = "UserOriginalsTimeline"
+	}
+	return GraphQLPath(queryID, operation)
 }
 
 // BookmarksValues 构造书签时间线分页的查询参数。
